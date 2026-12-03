@@ -132,7 +132,11 @@ def _hash_for(alg):
 
 
 def verify_quote_signature(public_key, quote_raw, signature_raw):
-    """Verify a TPMT_SIGNATURE over the quote with the AK public key."""
+    """Verify a TPMT_SIGNATURE over the quote with the AK public key.
+
+    Bytes after the TPMT_SIGNATURE structure are ignored: they are not signed material, and some agents send
+    them (dstack's ECDSA signatures on GCP carry 5 extra bytes; dstack's own tpm-qvl ignores them too).
+    """
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric import ec, padding, rsa
     from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
@@ -144,13 +148,9 @@ def verify_quote_signature(public_key, quote_raw, signature_raw):
         if sig_alg == TPM_ALG_ECDSA and isinstance(public_key, ec.EllipticCurvePublicKey):
             sig_r, sig_s = int.from_bytes(r.tpm2b(), "big"), int.from_bytes(r.tpm2b(), "big")
             signature = encode_dss_signature(sig_r, sig_s)
-            if r.remaining:
-                raise AttestationError("Unexpected trailing bytes in the vTPM signature.")
             public_key.verify(signature, quote_raw, ec.ECDSA(hash_alg))
         elif sig_alg in (TPM_ALG_RSASSA, TPM_ALG_RSAPSS) and isinstance(public_key, rsa.RSAPublicKey):
             signature = r.tpm2b()
-            if r.remaining:
-                raise AttestationError("Unexpected trailing bytes in the vTPM signature.")
             pad = padding.PKCS1v15() if sig_alg == TPM_ALG_RSASSA else padding.PSS(
                 mgf=padding.MGF1(hash_alg), salt_length=padding.PSS.AUTO)
             public_key.verify(signature, quote_raw, pad, hash_alg)

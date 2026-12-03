@@ -16,6 +16,9 @@
 
 Copied from github.com/google/go-tpm-tools v0.4.11, server/ca-certs (Apache-2.0). Google publishes the
 same roots at https://pki.goog/cloud_integrity/tpm_ek_root_1.crt and on its Private CA content bucket.
+The second "EK/AK CA Intermediate" (key id 5634c108..., issued 2026-05-19 by the EK/AK CA Root) is newer than
+go-tpm-tools v0.4.11. It issues the ECC AK certificates of GCE TDX VMs; it was taken from the caIssuers (AIA) URL
+of such an AK certificate on Google's Private CA content bucket, and is signed by the bundled root.
 ROOTS are trust anchors. INTERMEDIATES are only used to build a chain; a chain must still end at a root.
 """
 
@@ -101,6 +104,50 @@ cGNZKz/iBmmWoNvicw9mpPQqHnLv60IvRumxby/n617o/jU=
 )
 
 INTERMEDIATES = (
+    # EK/AK CA Intermediate, 2026 (issues ECC AKs, e.g. on TDX VMs)
+    """
+-----BEGIN CERTIFICATE-----
+MIIHIzCCBQugAwIBAgIUAIEMdzd6uXzKurDBG+Dt26arP/gwDQYJKoZIhvcNAQEL
+BQAwfjELMAkGA1UEBhMCVVMxEzARBgNVBAgTCkNhbGlmb3JuaWExFjAUBgNVBAcT
+DU1vdW50YWluIFZpZXcxEzARBgNVBAoTCkdvb2dsZSBMTEMxFTATBgNVBAsTDEdv
+b2dsZSBDbG91ZDEWMBQGA1UEAxMNRUsvQUsgQ0EgUm9vdDAgFw0yNjA1MTkyMjIy
+MjBaGA8yMTIyMDcwODA1NTcyM1owgYYxCzAJBgNVBAYTAlVTMRMwEQYDVQQIEwpD
+YWxpZm9ybmlhMRYwFAYDVQQHEw1Nb3VudGFpbiBWaWV3MRMwEQYDVQQKEwpHb29n
+bGUgTExDMRUwEwYDVQQLEwxHb29nbGUgQ2xvdWQxHjAcBgNVBAMTFUVLL0FLIENB
+IEludGVybWVkaWF0ZTCCAiIwDQYJKoZIhvcNAQEBBQADggIPADCCAgoCggIBAMu2
+rPfkfRO7WRaMal5X7or7rJbEu0ymV0FFN9LSo+M+4+m0KVvYvsu/G5tMp2UwTOTY
+HLhJ72nGn79SINaQWNQqFxiYl5+0HUXVDa1EI8qPcgpqIFH+9tGx3qYL76JVjMoZ
+JpCnQPraYNXOvK1Vnm17gPEBLLZbh2toh3c/ZeEG8979i4uBFCE2u7i8Nh16/97N
+vosJPe915vFTrxPwFuKtJZjIeimL1gwBmcltCE6dFh4WcfRmnXptoFG2ZZK2pz9X
+/KVN4IPOm5PZ8L0lEZ+4vAO1SStbw2F5Qf6tQltDi4Ofv2a6NRm2UurmyqreUSyC
+vkvg/dJ1GKX0szh4E8PrBsnBLZauXHr+xwtay35CFyqYs0gLfmcM31Cqcnc5uTj7
+qZhyJJDc6IzY4Ti2wpWvxNlwE4DbnUuy7OvQzZ4SMkXUqFq4OjMcsJxHNjyyTSby
+5NDTRcLp9C9BAj7W5s9S+cVq5OGmtd+jBImHXyUrfw5xspBLZ5tD1gi2swlQMdGP
+Er+vFrt7U2LWkghETcwGEz4eNC0D4OZVIOyI7wIlF+Sq3Fn5jVmlY2MAEirjrC52
+w+wOxOlb5wuFZkX7OxBgONYUuxr7Yk8yOSSyHGZWvf1bEZPN5N7IIaNLU/KsKQuL
+we0DQfCfUy5K7IpXmj/1JAmtFKSqvXLxn29RAA4rAgMBAAGjggGMMIIBiDAOBgNV
+HQ8BAf8EBAMCAQYwEAYDVR0lBAkwBwYFZ4EFCAEwDwYDVR0TAQH/BAUwAwEB/zAd
+BgNVHQ4EFgQUVjTBCORkZub1UawjzXA6gdgsJa0wHwYDVR0jBBgwFoAUSedKW1Yp
+9Z15t6YwPAOyj+cU3UwwgY0GCCsGAQUFBwEBBIGAMH4wfAYIKwYBBQUHMAKGcGh0
+dHA6Ly9wcml2YXRlY2EtY29udGVudC02MmQ3MTc3My0wMDAwLTIxZGEtODUyZS1m
+NGY1ZTgwZDc3Nzguc3RvcmFnZS5nb29nbGVhcGlzLmNvbS8wMzJiZjlkMzlkYjRm
+YTA2YWFkZS9jYS5jcnQwgYIGA1UdHwR7MHkwd6B1oHOGcWh0dHA6Ly9wcml2YXRl
+Y2EtY29udGVudC02MmQ3MTc3My0wMDAwLTIxZGEtODUyZS1mNGY1ZTgwZDc3Nzgu
+c3RvcmFnZS5nb29nbGVhcGlzLmNvbS8wMzJiZjlkMzlkYjRmYTA2YWFkZS9jcmwu
+Y3JsMA0GCSqGSIb3DQEBCwUAA4ICAQBo975MNElonvxS4flpRB5ykii3otWMMA1x
+t1xca3gzapU6QjF6yfQliDdhoI3NaWSaLyWRrMtaa8WfUwr8kpwUukCAnftNQqzy
+hE0obgjmMLLbSxIhVTTjlCJyFshD7Hic1xY1r0/QrC+HkzJKeFMIl8vmAPT98sxT
+SmFY9FmQUeur+IXXwvMIFGhzshqo3gXNVxYw7DyBf/ey3jEV/jQQQqSvrR7O5vEV
+ECXa9hlQkeq6ueZdPvkEY840b4zk9oDI6JzGTTSkbigCDzIRN+vCNuB+0JWKYmKi
+qLh+Lia9l0qNhsZf3SxMbglJJM0spFmFMfYWig/Cx90+BEMv468T1M8iMWSPim8R
+72w8zoDWQIkYm7h5M/9ie7OzVen6lr1BlNuOENEciG/6tkoLPuyQJNexJdGC/DMQ
+0GeJnoznVUDY/OX9Td49gQEqr3wF8bxBC/nSd1EZKyWVoCwuVDGj5MOlOoHH8kkD
+kBfEFfIAdyZLRWUJ/oJBuMgBHlcWM1NVGsaA8w4hJi0M6aI/cXg+uA2H0zVEbrH4
+ht8HwCCkG9taS2hjtOJkygXJmHfP3F6XIs19FCUyqDm6eKZzcuhF1759W1CPeu1o
+1PQogxY5EuNryG+pkxadqGHV0N0gr8PQr8xeiSkUnH+nUfyXY3CJKpFpKwxkp6aq
+g+eZMkMkLg==
+-----END CERTIFICATE-----
+""",
     # EK/AK CA Intermediate
     """
 -----BEGIN CERTIFICATE-----

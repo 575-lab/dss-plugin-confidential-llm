@@ -47,6 +47,16 @@ def test_intermediate_may_come_from_the_bundle_instead_of_the_gateway():
     assert verify(evidence, ca, intermediates=[ca.intermediate])[1]["technology"] == "AMD_SEV"
 
 
+def test_ak_from_one_of_two_same_named_intermediates_chains():
+    # Google has two "EK/AK CA Intermediate" certificates under one root; the AK names only the subject.
+    evidence, ca = fx.make_evidence(DIGEST, send_intermediate=False)
+    older_key = ec.generate_private_key(ec.SECP384R1())
+    older = fx._cert(fx._name("EK/AK CA Intermediate"), fx._name("EK/AK CA Root"), older_key.public_key(), ca.root_key, True)
+    assert verify(evidence, ca, intermediates=[older, ca.intermediate])[1]["technology"] == "AMD_SEV"
+    with pytest.raises(AttestationError, match="chain"):
+        verify(evidence, ca, intermediates=[older])
+
+
 def test_non_production_or_missing_instance_info_is_not_reported():
     evidence, ca = fx.make_evidence(DIGEST, instance=fx.instance_info_der(is_production=False))
     measurements, platform = verify(evidence, ca)
@@ -85,6 +95,28 @@ def test_quote_signed_by_a_different_key_is_rejected():
     other = fx.sign_quote(ec.generate_private_key(ec.SECP256R1()), base64.b64decode(evidence["quote_b64"]))
     evidence["signature_b64"] = fx.b64(other)
     with pytest.raises(AttestationError, match="signature"):
+        verify(evidence, ca)
+
+
+def test_unsigned_bytes_after_the_signature_structure_are_ignored():
+    # dstack's ECDSA TPMT_SIGNATURE on GCP carries 5 extra bytes after the structure.
+    evidence, ca = fx.make_evidence(DIGEST)
+    evidence["signature_b64"] = fx.b64(base64.b64decode(evidence["signature_b64"]) + b"\x00\x00\x01\x00\x00")
+    assert verify(evidence, ca)[1]["technology"] == "AMD_SEV"
+
+
+def test_trailing_bytes_do_not_rescue_a_wrong_signature():
+    evidence, ca = fx.make_evidence(DIGEST)
+    other = fx.sign_quote(ec.generate_private_key(ec.SECP256R1()), base64.b64decode(evidence["quote_b64"]))
+    evidence["signature_b64"] = fx.b64(other + base64.b64decode(evidence["signature_b64"]))
+    with pytest.raises(AttestationError, match="signature"):
+        verify(evidence, ca)
+
+
+def test_truncated_signature_is_rejected():
+    evidence, ca = fx.make_evidence(DIGEST)
+    evidence["signature_b64"] = fx.b64(base64.b64decode(evidence["signature_b64"])[:-1])
+    with pytest.raises(AttestationError):
         verify(evidence, ca)
 
 
@@ -186,7 +218,10 @@ def test_garbage_quotes_raise_attestation_errors(raw):
 def test_bundled_google_roots_load():
     roots, intermediates = vtpm.default_roots()
     assert any("EK/AK CA Root" in r.subject.rfc4514_string() for r in roots)
-    assert len(intermediates) == 3
+    assert len(intermediates) == 4
+    ek_ak_root = next(r for r in roots if "EK/AK CA Root" in r.subject.rfc4514_string())
+    ek_ak_ints = [c for c in intermediates if "EK/AK CA Intermediate" in c.subject.rfc4514_string()]
+    assert len(ek_ak_ints) == 2 and all(vtpm._issued_by(c, ek_ak_root) and vtpm._is_ca(c) for c in ek_ak_ints)
 
 
 # ---- pins and configuration ----

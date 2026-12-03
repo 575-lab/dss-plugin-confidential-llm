@@ -8,6 +8,8 @@
   from the preset, never from the gateway, so a gateway cannot downgrade the check.
 - New optional preset field "Allowed GPU models" (prefixes of NVIDIA's hwmodel claim).
 - The macro shows the measurements, platform details and trust caveats for the selected TEE type.
+- vTPM: bundle Google's 2026 "EK/AK CA Intermediate" (issues the ECC attestation keys of GCE TDX VMs), and ignore
+  unsigned bytes after the TPMT_SIGNATURE structure (sent by dstack on GCP). Found by the dstack GCP spike.
 
 ## Version 0.1.0 - Unreleased
 - Confidential LLM custom LLM connection (completion and streaming), attestation-gated and body-encrypted.
